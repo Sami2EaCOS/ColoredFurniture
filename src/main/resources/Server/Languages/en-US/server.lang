@@ -1,0 +1,19 @@
+items.Colorant_Classic_Blue.name=Classic Blue Dye
+items.Colorant_Classic_Cyan.name=Classic Cyan Dye
+items.Colorant_Classic_Green.name=Classic Green Dye
+items.Colorant_Classic_Pink.name=Classic Pink Dye
+items.Colorant_Classic_Purple.name=Classic Purple Dye
+items.Colorant_Classic_Red.name=Classic Red Dye
+items.Colorant_Classic_White.name=Classic White Dye
+items.Colorant_Classic_Yellow.name=Classic Yellow Dye
+items.Colorant.Classic.description=Classic dye used to tint furniture surfaces.
+
+items.Colorant_Glowy_Blue.name=Glowy Blue Dye
+items.Colorant_Glowy_Glowy_Cyan.name=Glowy Cyan Dye
+items.Colorant_Glowy_Green.name=Glowy Green Dye
+items.Colorant_Glowy_Pink.name=Glowy Pink Dye
+items.Colorant_Glowy_Purple.name=Glowy Purple Dye
+items.Colorant_Glowy_Red.name=Glowy Red Dye
+items.Colorant_Glowy_White.name=Glowy White Dye
+items.Colorant_Glowy_Yellow.name=Glowy Yellow Dye
+items.Colorant.Glowy.description=Glowy dye that gives furniture a soft radiant glow.

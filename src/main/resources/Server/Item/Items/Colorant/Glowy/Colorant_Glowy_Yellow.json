@@ -1,0 +1,88 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.Colorant_Glowy_Yellow.name",
+    "Description": "server.items.Colorant.Glowy.description"
+  },
+  "Id": "Colorant_Glowy_Yellow",
+  "MaxStack": 100,
+  "Icon": "Icons/ItemsGenerated/Colorant/Glowy/Colorant_Glowy_Yellow.png",
+  "Categories": [
+    "Misc"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Parent": "Rubble_Stone",
+  "Interactions": {
+    "Secondary": {
+      "Interactions": [
+        {
+          "Type": "ColoredFurniture.Color_Furniture"
+        }
+      ]
+    }
+  },
+  "Recipe": {
+    "OutputQuantity": 12,
+    "TimeSeconds": 0,
+    "Input": [
+      {
+        "ResourceTypeId": "Rubble",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Yellow",
+        "Count": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Id": "Arcanebench",
+        "Type": "Crafting",
+        "Categories": [
+          "Arcane_Misc"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "CustomModel": "Blocks/Stone/Rubble_Small.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Items/Rubble/Rubble_Textures/Ice.png",
+        "Weight": 1
+      }
+    ],
+    "Gathering": {
+      "Soft": {
+        "ItemId": "Rubble_Ice"
+      },
+      "Harvest": {
+        "ItemId": "Rubble_Ice"
+      }
+    },
+    "BlockParticleSetId": "Ice",
+    "BlockSoundSetId": "Ice",
+    "ParticleColor": "#eede29",
+    "Flags": {},
+    "Tint": [
+      "#eede29"
+    ]
+  },
+  "ResourceTypes": [
+    {
+      "Id": "Ice"
+    }
+  ],
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -13.5
+    ]
+  },
+  "DropOnDeath": true
+}
