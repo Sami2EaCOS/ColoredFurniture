@@ -4,12 +4,15 @@ import com.hypixel.hytale.assetstore.map.BlockTypeAssetMap;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.BlockPosition;
+import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.InteractionState;
 import com.hypixel.hytale.protocol.InteractionSyncData;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHandler;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
@@ -37,14 +40,17 @@ public class ColorFurnitureInteraction extends SimpleInstantInteraction {
     ) {
         InteractionSyncData syncData = context.getState();
 
+        ItemStack heldItem = context.getHeldItem();
+        boolean emptyHand = heldItem == null || heldItem.isEmpty();
+
         BlockPosition target = context.getTargetBlock();
         if (target == null) {
             syncData.state = InteractionState.Failed;
             return;
         }
 
-        ColorantData colorant = resolveColorant(context.getHeldItem());
-        if (colorant == null) {
+        ColorantData colorant = emptyHand ? null : resolveColorant(heldItem);
+        if (!emptyHand && colorant == null) {
             syncData.state = InteractionState.Failed;
             return;
         }
@@ -84,18 +90,46 @@ public class ColorFurnitureInteraction extends SimpleInstantInteraction {
                 return;
             }
 
-            String tintedBaseId = colorant.glowy()
-                    ? ColoredFurniture.buildGlowyTintedId(baseId, colorant.colorName())
-                    : ColoredFurniture.buildClassicTintedId(baseId, colorant.colorName());;
+            String targetBaseId;
+            int targetBaseIndex;
+            BlockType targetBaseType;
 
-            int tintedBaseIndex = blockTypeMap.getIndex(tintedBaseId);
-            if (tintedBaseIndex == BlockTypeAssetMap.NOT_FOUND) {
-                return;
-            }
+            if (colorant != null) {
+                String tintedBaseId = colorant.glowy()
+                        ? ColoredFurniture.buildGlowyTintedId(baseId, colorant.colorName())
+                        : ColoredFurniture.buildClassicTintedId(baseId, colorant.colorName());
 
-            BlockType tintedBaseType = blockTypeMap.getAsset(tintedBaseIndex);
-            if (tintedBaseType == null) {
-                return;
+                int tintedBaseIndex = blockTypeMap.getIndex(tintedBaseId);
+                if (tintedBaseIndex == BlockTypeAssetMap.NOT_FOUND) {
+                    return;
+                }
+
+                BlockType tintedBaseType = blockTypeMap.getAsset(tintedBaseIndex);
+                if (tintedBaseType == null) {
+                    return;
+                }
+
+                targetBaseId = tintedBaseId;
+                targetBaseIndex = tintedBaseIndex;
+                targetBaseType = tintedBaseType;
+            } else {
+                if (!currentType.getId().contains("_Tint_")) {
+                    return;
+                }
+
+                int baseIndex = blockTypeMap.getIndex(baseId);
+                if (baseIndex == BlockTypeAssetMap.NOT_FOUND) {
+                    return;
+                }
+
+                BlockType baseType = blockTypeMap.getAsset(baseIndex);
+                if (baseType == null) {
+                    return;
+                }
+
+                targetBaseId = baseId;
+                targetBaseIndex = baseIndex;
+                targetBaseType = baseType;
             }
 
             String stateKey = currentType.getStateForBlock(currentType);
@@ -103,16 +137,16 @@ public class ColorFurnitureInteraction extends SimpleInstantInteraction {
                 stateKey = "default";
             }
 
-            String tintedId = tintedBaseId;
-            String stateTintedId = tintedBaseType.getBlockKeyForState(stateKey);
-            if (stateTintedId != null) {
-                tintedId = stateTintedId;
+            String targetId = targetBaseId;
+            String stateTargetId = targetBaseType.getBlockKeyForState(stateKey);
+            if (stateTargetId != null) {
+                targetId = stateTargetId;
             }
 
-            int tintedIndex = blockTypeMap.getIndex(tintedId);
-            if (tintedIndex == BlockTypeAssetMap.NOT_FOUND) {
-                if (!tintedId.equals(tintedBaseId)) {
-                    tintedIndex = tintedBaseIndex;
+            int targetIndex = blockTypeMap.getIndex(targetId);
+            if (targetIndex == BlockTypeAssetMap.NOT_FOUND) {
+                if (!targetId.equals(targetBaseId)) {
+                    targetIndex = targetBaseIndex;
                 } else {
                     return;
                 }
@@ -134,20 +168,35 @@ public class ColorFurnitureInteraction extends SimpleInstantInteraction {
             int setBlockSettings = SetBlockSettings.NO_DROP_ITEMS;
 
             try {
-                BlockType tintedType = blockTypeMap.getAsset(tintedIndex);
-                if (tintedType == null) {
+                BlockType targetType = blockTypeMap.getAsset(targetIndex);
+                if (targetType == null) {
                     return;
                 }
 
-                chunk.setBlock(x, y, z, tintedIndex, tintedType, rotation, filler, setBlockSettings);
+                chunk.setBlock(x, y, z, targetIndex, targetType, rotation, filler, setBlockSettings);
 
                 int newBlockId = chunk.getBlock(x, y, z);
-                if (newBlockId != tintedIndex) {
+                if (newBlockId != targetIndex) {
                     return;
                 }
 
                 syncData.state = InteractionState.Finished;
                 changed[0] = true;
+
+                if (colorant != null) {
+                    Player player = store.getComponent(context.getEntity(), Player.getComponentType());
+                    if (player == null || player.getGameMode() != GameMode.Creative) {
+                        ItemContainer container = context.getHeldItemContainer();
+                        short slot = context.getHeldItemSlot();
+                        if (container != null && slot >= 0) {
+                            ItemStack stack = container.getItemStack(slot);
+                            if (stack != null && !stack.isEmpty()) {
+                                container.removeItemStackFromSlot(slot, 1);
+                                context.setHeldItem(container.getItemStack(slot));
+                            }
+                        }
+                    }
+                }
             } finally {
                 if (savedContainer != null) {
                     var newState = chunk.getState(x, y, z);

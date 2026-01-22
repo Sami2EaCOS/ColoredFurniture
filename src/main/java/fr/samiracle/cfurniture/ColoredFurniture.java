@@ -123,18 +123,12 @@ public class ColoredFurniture extends JavaPlugin {
                     }
 
                     tintedBlockType.put("Tint", new BsonArray(List.of(new BsonString(color.getValue()))));
-
-                    if (tintedBlockType.containsKey("Light")) {
-                        BsonDocument light = tintedBlockType.getDocument("Light");
-                        light.put("Color", new BsonString(color.getValue()));
-                    }
+                    applyLightTint(tintedBlockType, color.getValue(), false);
 
                     applyConnectedBlockRuleSetTint(tintedBlockType, color.getKey(), false);
 
-                    // Process State references to point to tinted variants
                     String tintSuffix = CLASSIC_DELIMITER + TINT_DELIMITER + color.getKey();
-                    processStateReferences(tintedBlockType, itemId, tintSuffix, color.getValue(), false, basePath,
-                            rawAssets);
+                    processStateReferences(tintedBlockType, tintSuffix, color.getValue(), false, basePath, rawAssets);
 
                     Path tintedPath = basePath.getParent().resolve(tintedId + ".json");
                     rawAssets.add(new RawAsset<>(
@@ -165,31 +159,12 @@ public class ColoredFurniture extends JavaPlugin {
                     }
 
                     tintedBlockType.put("Tint", new BsonArray(List.of(new BsonString(color.getValue()))));
-
-                    BsonDocument light;
-                    if (tintedBlockType.containsKey("Light")) {
-                        light = tintedBlockType.getDocument("Light");
-                        light.put("Color", new BsonString(color.getValue()));
-
-                        int radius = 0;
-                        if (light.containsKey("Radius")) {
-                            radius = light.get("Radius").asInt32().getValue();
-                        }
-
-                        light.put("Radius", new BsonInt32(radius + 4));
-                    } else {
-                        light = new BsonDocument();
-                        light.put("Color", new BsonString(color.getValue()));
-                        light.put("Radius", new BsonInt32(4));
-                    }
-                    tintedBlockType.put("Light", light);
+                    applyLightTint(tintedBlockType, color.getValue(), true);
 
                     applyConnectedBlockRuleSetTint(tintedBlockType, color.getKey(), true);
 
-                    // Process State references to point to tinted variants
                     String tintSuffix = GLOWY_DELIMITER + TINT_DELIMITER + color.getKey();
-                    processStateReferences(tintedBlockType, itemId, tintSuffix, color.getValue(), true, basePath,
-                            rawAssets);
+                    processStateReferences(tintedBlockType, tintSuffix, color.getValue(), true, basePath, rawAssets);
 
                     Path tintedPath = basePath.getParent().resolve(tintedId + ".json");
                     rawAssets.add(new RawAsset<>(
@@ -313,6 +288,113 @@ public class ColoredFurniture extends JavaPlugin {
         return Collections.unmodifiableSet(recolorableBlockIds);
     }
 
+    private static void applyLightTint(BsonDocument blockType, String colorHex, boolean isGlowy) {
+        if (blockType == null) {
+            return;
+        }
+
+        if (isGlowy && !hasLightDocument(blockType)) {
+            blockType.put("Light", new BsonDocument());
+        }
+
+        updateLightDocuments(blockType, colorHex, isGlowy);
+    }
+
+    private static boolean hasLightDocument(BsonValue value) {
+        if (value == null) {
+            return false;
+        }
+
+        if (value.isDocument()) {
+            BsonDocument document = value.asDocument();
+            for (String key : document.keySet()) {
+                BsonValue child = document.get(key);
+                if ("Light".equals(key) && child != null && child.isDocument()) {
+                    return true;
+                }
+                if (hasLightDocument(child)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if (value.isArray()) {
+            for (BsonValue child : value.asArray()) {
+                if (hasLightDocument(child)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void updateLightDocuments(BsonValue value, String colorHex, boolean isGlowy) {
+        if (value == null) {
+            return;
+        }
+
+        if (value.isDocument()) {
+            BsonDocument document = value.asDocument();
+            for (String key : new ArrayList<>(document.keySet())) {
+                BsonValue child = document.get(key);
+                if ("Light".equals(key)) {
+                    if (child != null && child.isDocument()) {
+                        updateLightDocument(child.asDocument(), colorHex, isGlowy);
+                    } else if (isGlowy) {
+                        BsonDocument light = new BsonDocument();
+                        updateLightDocument(light, colorHex, true);
+                        document.put(key, light);
+                    }
+                } else {
+                    updateLightDocuments(child, colorHex, isGlowy);
+                }
+            }
+            return;
+        }
+
+        if (value.isArray()) {
+            for (BsonValue child : value.asArray()) {
+                updateLightDocuments(child, colorHex, isGlowy);
+            }
+        }
+    }
+
+    private static void updateLightDocument(BsonDocument light, String colorHex, boolean isGlowy) {
+        light.put("Color", new BsonString(colorHex));
+        if (!isGlowy) {
+            return;
+        }
+
+        int radius = readLightRadius(light);
+        light.put("Radius", new BsonInt32(radius + 4));
+    }
+
+    private static int readLightRadius(BsonDocument light) {
+        if (light == null) {
+            return 0;
+        }
+
+        BsonValue radiusValue = light.get("Radius");
+        if (radiusValue == null) {
+            return 0;
+        }
+
+        if (radiusValue.isNumber()) {
+            return radiusValue.asNumber().intValue();
+        }
+
+        if (radiusValue.isString()) {
+            try {
+                return Integer.parseInt(radiusValue.asString().getValue());
+            } catch (NumberFormatException ignored) {
+                return 0;
+            }
+        }
+
+        return 0;
+    }
+
     private void applyConnectedBlockRuleSetTint(BsonDocument blockType, String colorName, boolean isGlowy) {
         BsonDocument ruleSet = blockType.getDocument("ConnectedBlockRuleSet", null);
         if (ruleSet == null) {
@@ -325,6 +407,7 @@ public class ColoredFurniture extends JavaPlugin {
         if (value == null) {
             return;
         }
+
         if (value.isDocument()) {
             BsonDocument document = value.asDocument();
             for (String key : new ArrayList<>(document.keySet())) {
@@ -332,6 +415,7 @@ public class ColoredFurniture extends JavaPlugin {
                 if (child == null) {
                     continue;
                 }
+
                 if (child.isString()) {
                     String updated = tintBlockReference(child.asString().getValue(), colorName, isGlowy);
                     if (!updated.equals(child.asString().getValue())) {
@@ -341,6 +425,7 @@ public class ColoredFurniture extends JavaPlugin {
                     applyTintToBlockReferences(child, colorName, isGlowy);
                 }
             }
+
             return;
         }
         if (value.isArray()) {
@@ -379,28 +464,14 @@ public class ColoredFurniture extends JavaPlugin {
         return tintedBase + blockRef.substring(baseId.length());
     }
 
-    /**
-     * Process State references in a tinted BlockType document.
-     * Updates all block references in State.Blocks to point to tinted versions.
-     * Also generates the state variant blocks with the same tint.
-     *
-     * @param tintedBlockType The BlockType document being modified
-     * @param baseId          The base block ID (e.g., "Furniture_Chest")
-     * @param tintSuffix      The tint suffix to apply (e.g., "_Classic_Tint_Blue")
-     * @param colorHex        The color hex value for the tint
-     * @param isGlowy         Whether this is a glowy variant (adds light)
-     * @param basePath        The base path for the original block
-     * @param rawAssets       The list to add generated state variant assets to
-     */
     private void processStateReferences(
             BsonDocument tintedBlockType,
-            String baseId,
             String tintSuffix,
             String colorHex,
             boolean isGlowy,
             Path basePath,
-            List<RawAsset<String>> rawAssets) {
-
+            List<RawAsset<String>> rawAssets
+    ) {
         if (!tintedBlockType.containsKey("State")) {
             return;
         }
@@ -410,7 +481,6 @@ public class ColoredFurniture extends JavaPlugin {
             return;
         }
 
-        // Update all block references in State.Blocks
         if (state.containsKey("Blocks")) {
             BsonDocument blocks = state.getDocument("Blocks", null);
             if (blocks != null) {
@@ -421,7 +491,6 @@ public class ColoredFurniture extends JavaPlugin {
                         String newBlockRef = oldBlockRef + tintSuffix;
                         blocks.put(stateKey, new BsonString(newBlockRef));
 
-                        // Generate the state variant block
                         generateStateVariantBlock(oldBlockRef, newBlockRef, colorHex, isGlowy, basePath, rawAssets);
                     }
                 }
@@ -429,10 +498,6 @@ public class ColoredFurniture extends JavaPlugin {
         }
     }
 
-    /**
-     * Generate a state variant block (e.g., Chest_State_Closed ->
-     * Chest_Classic_Tint_Blue_State_Closed)
-     */
     private void generateStateVariantBlock(
             String originalStateBlockId,
             String tintedStateBlockId,
@@ -441,16 +506,13 @@ public class ColoredFurniture extends JavaPlugin {
             Path basePath,
             List<RawAsset<String>> rawAssets) {
 
-        // Check if already exists
         Item existing = Item.getAssetMap().getAsset(tintedStateBlockId);
         if (existing != null && existing != Item.UNKNOWN) {
             return;
         }
 
-        // Find and read the original state block
         Path stateBlockPath = Item.getAssetMap().getPath(originalStateBlockId);
         if (stateBlockPath == null) {
-            // Try to find it relative to the basePath with common patterns
             stateBlockPath = basePath.getParent().resolve(originalStateBlockId + ".json");
             if (!java.nio.file.Files.exists(stateBlockPath)) {
                 return;
@@ -468,32 +530,10 @@ public class ColoredFurniture extends JavaPlugin {
                 return;
             }
 
-            // Apply tint
             stateBlockType.put("Tint", new BsonArray(List.of(new BsonString(colorHex))));
+            applyLightTint(stateBlockType, colorHex, isGlowy);
 
-            // Handle light for glowy variants
-            if (isGlowy) {
-                BsonDocument light;
-                if (stateBlockType.containsKey("Light")) {
-                    light = stateBlockType.getDocument("Light");
-                    light.put("Color", new BsonString(colorHex));
-                    int radius = light.containsKey("Radius") ? light.get("Radius").asInt32().getValue() : 0;
-                    light.put("Radius", new BsonInt32(radius + 4));
-                } else {
-                    light = new BsonDocument();
-                    light.put("Color", new BsonString(colorHex));
-                    light.put("Radius", new BsonInt32(4));
-                }
-                stateBlockType.put("Light", light);
-            } else if (stateBlockType.containsKey("Light")) {
-                BsonDocument light = stateBlockType.getDocument("Light");
-                light.put("Color", new BsonString(colorHex));
-            }
-
-            // Recursively process nested states
-            processStateReferences(stateBlockType, originalStateBlockId,
-                    tintedStateBlockId.substring(originalStateBlockId.length()),
-                    colorHex, isGlowy, stateBlockPath, rawAssets);
+            processStateReferences(stateBlockType, originalStateBlockId, colorHex, isGlowy, stateBlockPath, rawAssets);
 
             Path tintedPath = stateBlockPath.getParent().resolve(tintedStateBlockId + ".json");
             rawAssets.add(new RawAsset<>(
@@ -504,9 +544,7 @@ public class ColoredFurniture extends JavaPlugin {
                     stateDocument.toJson().toCharArray(),
                     null,
                     ContainedAssetCodec.Mode.NONE));
-        } catch (IOException e) {
-            // Silently ignore - state block might not exist as a separate file
-        }
+        } catch (IOException _) {}
     }
 
 }
