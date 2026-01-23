@@ -7,8 +7,6 @@ import com.hypixel.hytale.assetstore.codec.ContainedAssetCodec;
 import com.hypixel.hytale.common.plugin.PluginManifest;
 import com.hypixel.hytale.server.core.asset.AssetModule;
 import com.hypixel.hytale.server.core.asset.LoadAssetEvent;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.StateData;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
@@ -54,8 +52,8 @@ public class ColoredFurniture extends JavaPlugin {
         getEventRegistry().register(LoadAssetEvent.PRIORITY_LOAD_LATE, LoadAssetEvent.class,
                 _ -> injectPetalTintItemsForBlocks());
 
-        this.getCodecRegistry(Interaction.CODEC).register("ColoredFurniture.Color_Furniture",
-                ColorFurnitureInteraction.class, ColorFurnitureInteraction.CODEC);
+        this.getCodecRegistry(Interaction.CODEC).register("ColoredFurniture.Color_Furniture", ColorFurnitureInteraction.class, ColorFurnitureInteraction.CODEC);
+        this.getCodecRegistry(Interaction.CODEC).register("ColoredFurniture.Remove_Color", RemoveColorInteraction.class, RemoveColorInteraction.CODEC);
     }
 
     private String resolvePackName() {
@@ -239,24 +237,6 @@ public class ColoredFurniture extends JavaPlugin {
         }
 
         return blockId.substring(0, classicTintIndex);
-    }
-
-    public static String resolveRecolorableBaseId(BlockType blockType) {
-        if (blockType == null) {
-            return null;
-        }
-
-        String resolved = resolveRecolorableBaseId(normalizeBaseId(blockType.getId()));
-        if (resolved != null) {
-            return resolved;
-        }
-
-        StateData stateData = blockType.getState();
-        if (stateData == null) {
-            return null;
-        }
-
-        return resolveRecolorableBaseId(normalizeBaseId(stateData.getId()));
     }
 
     private static String resolveRecolorableBaseId(String candidate) {

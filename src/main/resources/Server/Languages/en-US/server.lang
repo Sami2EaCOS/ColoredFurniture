@@ -17,3 +17,6 @@ items.Colorant_Glowy_Red.name=Glowy Red Dye
 items.Colorant_Glowy_White.name=Glowy White Dye
 items.Colorant_Glowy_Yellow.name=Glowy Yellow Dye
 items.Colorant.Glowy.description=Glowy dye that gives furniture a soft radiant glow.
+
+items.Color_Solvent.name=Color Solvent
+items.Color_Solvent.description=Removes dye from colored furniture.

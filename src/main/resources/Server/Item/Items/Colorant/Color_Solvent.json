@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.Color_Solvent.name",
+    "Description": "server.items.Color_Solvent.description"
+  },
+  "MaxStack": 100,
+  "Icon": "Icons/ItemsGenerated/Colorant/Color_Solvent.png",
+  "Categories": [
+    "Misc"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Parent": "Rubble_Stone",
+  "Interactions": {
+    "Secondary": {
+      "Interactions": [
+        {
+          "Type": "ColoredFurniture.Remove_Color"
+        }
+      ]
+    }
+  },
+  "Recipe": {
+    "OutputQuantity": 6,
+    "TimeSeconds": 0,
+    "Input": [
+      {
+        "ResourceTypeId": "Rubble",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Count": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Id": "Arcanebench",
+        "Type": "Crafting",
+        "Categories": [
+          "Arcane_Misc"
+        ]
+      }
+    ]
+  },
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -13.5
+    ]
+  },
+  "DropOnDeath": true
+}
